@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { tick } from './petEngine';
+import { tick, applyStimulus } from './petEngine';
 import { defaultState, DEFAULT_CONFIG } from './petState';
 
 const MIN = 60000;
@@ -55,5 +55,66 @@ describe('tick', () => {
     expect(low.lowSince).not.toBeNull();
     const recovered = tick({ ...low, hunger: 80, energy: 80, idle: true }, low.lastTickAt + MIN);
     expect(recovered.lowSince).toBeNull();
+  });
+});
+
+describe('applyStimulus', () => {
+  it('type adds a nibble and increments the combo within the window', () => {
+    const s = { ...defaultState(0), hunger: 50, comboCount: 0, lastTypedAt: 0 };
+    const a = applyStimulus(s, 'type', 1000);
+    expect(a.hunger).toBeCloseTo(50 + DEFAULT_CONFIG.nibble, 5);
+    expect(a.comboCount).toBe(1);
+    const b = applyStimulus(a, 'type', 2000); // within comboWindowMs (4000)
+    expect(b.comboCount).toBe(2);
+    expect(b.lastTypedAt).toBe(2000);
+  });
+
+  it('type resets the combo when outside the window', () => {
+    const s = { ...defaultState(0), comboCount: 5, lastTypedAt: 0 };
+    const a = applyStimulus(s, 'type', 99999); // far outside 4000ms window
+    expect(a.comboCount).toBe(1);
+  });
+
+  it('save adds a snack, XP, and triggers loved', () => {
+    const s = { ...defaultState(0), hunger: 50, xp: 0 };
+    const a = applyStimulus(s, 'save', 1000);
+    expect(a.hunger).toBeCloseTo(50 + DEFAULT_CONFIG.snack, 5);
+    expect(a.xp).toBe(DEFAULT_CONFIG.xpPerSave);
+    expect(a.lovedUntil).toBe(1000 + DEFAULT_CONFIG.lovedDurationMs);
+  });
+
+  it('commit adds a feast and more XP', () => {
+    const s = { ...defaultState(0), hunger: 50, xp: 0 };
+    const a = applyStimulus(s, 'commit', 0);
+    expect(a.hunger).toBeCloseTo(50 + DEFAULT_CONFIG.feast, 5);
+    expect(a.xp).toBe(DEFAULT_CONFIG.xpPerCommit);
+  });
+
+  it('feedSnack adds hunger and triggers loved', () => {
+    const a = applyStimulus({ ...defaultState(0), hunger: 50 }, 'feedSnack', 500);
+    expect(a.hunger).toBeCloseTo(50 + DEFAULT_CONFIG.manualSnack, 5);
+    expect(a.lovedUntil).toBe(500 + DEFAULT_CONFIG.lovedDurationMs);
+  });
+
+  it('pet boosts energy and triggers loved', () => {
+    const a = applyStimulus({ ...defaultState(0), energy: 50 }, 'pet', 0);
+    expect(a.energy).toBeCloseTo(50 + DEFAULT_CONFIG.petEnergyBoost, 5);
+    expect(a.lovedUntil).toBeGreaterThan(0);
+  });
+
+  it('clamps hunger at 100 when overfed', () => {
+    const a = applyStimulus({ ...defaultState(0), hunger: 99 }, 'commit', 0);
+    expect(a.hunger).toBe(100);
+  });
+
+  it('toggles error and idle flags', () => {
+    let s = applyStimulus(defaultState(0), 'errorsPresent', 0);
+    expect(s.errorsPresent).toBe(true);
+    s = applyStimulus(s, 'errorsCleared', 0);
+    expect(s.errorsPresent).toBe(false);
+    s = applyStimulus(s, 'idleStart', 0);
+    expect(s.idle).toBe(true);
+    s = applyStimulus(s, 'idleEnd', 0);
+    expect(s.idle).toBe(false);
   });
 });

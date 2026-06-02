@@ -32,3 +32,47 @@ export function tick(state: PetState, now: number, cfg: EngineConfig = DEFAULT_C
 
   return { ...state, hunger, energy, xp, lowSince, lastTickAt: now };
 }
+
+export function applyStimulus(
+  state: PetState, kind: StimulusKind, now: number, cfg: EngineConfig = DEFAULT_CONFIG,
+): PetState {
+  const s: PetState = { ...state };
+  switch (kind) {
+    case 'type':
+      s.hunger = clamp(s.hunger + cfg.nibble, 0, 100);
+      s.comboCount = (now - s.lastTypedAt) <= cfg.comboWindowMs ? s.comboCount + 1 : 1;
+      s.lastTypedAt = now;
+      break;
+    case 'save':
+      s.hunger = clamp(s.hunger + cfg.snack, 0, 100);
+      s.xp += cfg.xpPerSave;
+      s.lovedUntil = now + cfg.lovedDurationMs;
+      break;
+    case 'commit':
+      s.hunger = clamp(s.hunger + cfg.feast, 0, 100);
+      s.xp += cfg.xpPerCommit;
+      s.lovedUntil = now + cfg.lovedDurationMs;
+      break;
+    case 'feedSnack':
+      s.hunger = clamp(s.hunger + cfg.manualSnack, 0, 100);
+      s.lovedUntil = now + cfg.lovedDurationMs;
+      break;
+    case 'pet':
+      s.energy = clamp(s.energy + cfg.petEnergyBoost, 0, 100);
+      s.lovedUntil = now + cfg.lovedDurationMs;
+      break;
+    case 'errorsPresent':
+      s.errorsPresent = true;
+      break;
+    case 'errorsCleared':
+      s.errorsPresent = false;
+      break;
+    case 'idleStart':
+      s.idle = true;
+      break;
+    case 'idleEnd':
+      s.idle = false;
+      break;
+  }
+  return s;
+}
