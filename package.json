@@ -1,0 +1,62 @@
+{
+  "name": "codeagotchi",
+  "displayName": "Codeagotchi",
+  "description": "A kaomoji virtual pet that hatches, grows, and reacts to how you code.",
+  "version": "0.1.0",
+  "publisher": "local",
+  "license": "MIT",
+  "engines": { "vscode": "^1.85.0" },
+  "repository": { "type": "git", "url": "https://example.com/codeagotchi.git" },
+  "categories": ["Other"],
+  "main": "./out/extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        { "id": "codeagotchi", "title": "Codeagotchi", "icon": "media/panel-icon.svg" }
+      ]
+    },
+    "views": {
+      "codeagotchi": [
+        { "id": "codeagotchi.habitat", "name": "Habitat", "type": "webview" }
+      ]
+    },
+    "commands": [
+      { "command": "codeagotchi.showPet", "title": "Codeagotchi: Show Pet" },
+      { "command": "codeagotchi.renamePet", "title": "Codeagotchi: Rename Pet" },
+      { "command": "codeagotchi.pet", "title": "Codeagotchi: Pet" },
+      { "command": "codeagotchi.hatchNewEgg", "title": "Codeagotchi: Hatch New Egg" }
+    ],
+    "configuration": {
+      "title": "Codeagotchi",
+      "properties": {
+        "codeagotchi.showStatusBar": {
+          "type": "boolean", "default": true,
+          "description": "Show the compact pet status in the status bar."
+        },
+        "codeagotchi.milestoneNotifications": {
+          "type": "boolean", "default": true,
+          "description": "Show a notification when the pet evolves."
+        },
+        "codeagotchi.decaySpeed": {
+          "type": "string", "enum": ["chill", "normal", "brisk"], "default": "normal",
+          "description": "How quickly the pet's needs drain."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.js",
+    "watch": "node esbuild.js --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "vscode:prepublish": "node esbuild.js"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "esbuild": "^0.21.0",
+    "typescript": "^5.4.0",
+    "vitest": "^1.6.0"
+  }
+}
