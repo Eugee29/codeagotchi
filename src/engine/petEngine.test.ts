@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { tick, applyStimulus } from './petEngine';
+import { tick, applyStimulus, computeMood, computeStage, levelFromXp, stageName } from './petEngine';
 import { defaultState, DEFAULT_CONFIG } from './petState';
 
 const MIN = 60000;
@@ -116,5 +116,71 @@ describe('applyStimulus', () => {
     expect(s.idle).toBe(true);
     s = applyStimulus(s, 'idleEnd', 0);
     expect(s.idle).toBe(false);
+  });
+});
+
+describe('computeStage / levelFromXp / stageName', () => {
+  it('maps XP to evolution stages', () => {
+    expect(computeStage(0)).toBe(0);
+    expect(computeStage(59)).toBe(0);
+    expect(computeStage(60)).toBe(1);
+    expect(computeStage(240)).toBe(2);
+    expect(computeStage(720)).toBe(3);
+    expect(computeStage(1800)).toBe(4);
+    expect(computeStage(999999)).toBe(4);
+  });
+
+  it('names stages', () => {
+    expect(stageName(0)).toBe('Egg');
+    expect(stageName(60)).toBe('Hatchling');
+    expect(stageName(1800)).toBe('Elder');
+  });
+
+  it('derives level from XP (100 XP per level)', () => {
+    expect(levelFromXp(0)).toBe(1);
+    expect(levelFromXp(99)).toBe(1);
+    expect(levelFromXp(100)).toBe(2);
+    expect(levelFromXp(250)).toBe(3);
+  });
+});
+
+describe('computeMood', () => {
+  const base = () => ({ ...defaultState(0), xp: 100 }); // stage 1, hatched
+
+  it('is egg while still stage 0', () => {
+    expect(computeMood({ ...defaultState(0), xp: 0 }, 0)).toBe('egg');
+  });
+
+  it('is sick after prolonged both-meter neglect (highest priority after egg)', () => {
+    const s = { ...base(), hunger: 5, energy: 5, errorsPresent: true, lowSince: 0 };
+    const now = DEFAULT_CONFIG.sickAfterMinLow * 60000 + 1;
+    expect(computeMood(s, now)).toBe('sick');
+  });
+
+  it('is worried when errors are present', () => {
+    expect(computeMood({ ...base(), errorsPresent: true }, 0)).toBe('worried');
+  });
+
+  it('is loved during the loved window (over hungry)', () => {
+    const s = { ...base(), hunger: 5, lovedUntil: 1000 };
+    expect(computeMood(s, 500)).toBe('loved');
+  });
+
+  it('is hungry below the hunger threshold', () => {
+    expect(computeMood({ ...base(), hunger: 10 }, 0)).toBe('hungry');
+  });
+
+  it('is sleepy when idle or low energy', () => {
+    expect(computeMood({ ...base(), idle: true }, 0)).toBe('sleepy');
+    expect(computeMood({ ...base(), idle: false, energy: 10 }, 0)).toBe('sleepy');
+  });
+
+  it('is hyped during an active typing combo', () => {
+    const s = { ...base(), comboCount: DEFAULT_CONFIG.comboForHyped, lastTypedAt: 1000 };
+    expect(computeMood(s, 1500)).toBe('hyped');
+  });
+
+  it('is content by default', () => {
+    expect(computeMood(base(), 0)).toBe('content');
   });
 });
