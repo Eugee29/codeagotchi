@@ -40,6 +40,20 @@ describe('loadState', () => {
     expect(loaded.xp).toBe(123);
     expect(loaded.hunger).toBe(42);
   });
+
+  it('returns a fresh default when a boolean field is corrupt', () => {
+    const bad = { ...defaultState(0), named: 1 as unknown as boolean };
+    expect(loadState(bad, 700).named).toBe(false);
+    expect(loadState(bad, 700).lastTickAt).toBe(700);
+  });
+
+  it('round-trips a non-null lowSince but rejects a corrupt one', () => {
+    const withLowSince = { ...defaultState(0), version: STATE_VERSION, lowSince: 12345 };
+    expect(loadState(withLowSince, 0).lowSince).toBe(12345);
+
+    const corrupt = { ...defaultState(0), lowSince: 'bad' as unknown as number };
+    expect(loadState(corrupt, 700).lowSince).toBeNull(); // fresh default has lowSince === null
+  });
 });
 
 describe('configForSpeed', () => {
