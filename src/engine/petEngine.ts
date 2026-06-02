@@ -103,3 +103,18 @@ export function computeMood(state: PetState, now: number, cfg: EngineConfig = DE
   if (state.comboCount >= cfg.comboForHyped && (now - state.lastTypedAt) <= cfg.comboWindowMs) return 'hyped';
   return 'content';
 }
+
+export function applyOfflineDecay(
+  state: PetState, now: number, cfg: EngineConfig = DEFAULT_CONFIG,
+): PetState {
+  const elapsedMs = clamp(now - state.lastTickAt, 0, cfg.maxOfflineMinutes * 60000);
+  const minutes = elapsedMs / 60000;
+
+  const drained = state.hunger - cfg.hungerDrainPerMin * minutes;
+  const floor = Math.min(state.hunger, cfg.offlineFloor); // never raise; never push below floor
+  const hunger = clamp(Math.max(drained, floor), 0, 100);
+
+  const energy = clamp(state.energy + cfg.energyRegenPerMin * minutes, 0, 100);
+
+  return { ...state, hunger, energy, idle: false, lowSince: null, lastTickAt: now };
+}

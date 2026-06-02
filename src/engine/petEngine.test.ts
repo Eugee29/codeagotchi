@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { tick, applyStimulus, computeMood, computeStage, levelFromXp, stageName } from './petEngine';
+import { tick, applyStimulus, computeMood, computeStage, levelFromXp, stageName, applyOfflineDecay } from './petEngine';
 import { defaultState, DEFAULT_CONFIG } from './petState';
 
 const MIN = 60000;
@@ -182,5 +182,38 @@ describe('computeMood', () => {
 
   it('is content by default', () => {
     expect(computeMood(base(), 0)).toBe('content');
+  });
+});
+
+describe('applyOfflineDecay', () => {
+  it('drains hunger for time away but never below the offline floor', () => {
+    const s = { ...defaultState(0), hunger: 100, energy: 50, lastTickAt: 0 };
+    const out = applyOfflineDecay(s, 10000 * MIN); // very long absence
+    expect(out.hunger).toBe(DEFAULT_CONFIG.offlineFloor);
+  });
+
+  it('never raises hunger that was already below the floor', () => {
+    const s = { ...defaultState(0), hunger: 8, energy: 50, lastTickAt: 0 };
+    const out = applyOfflineDecay(s, 10000 * MIN);
+    expect(out.hunger).toBe(8);
+  });
+
+  it('regenerates energy while away (pet rests)', () => {
+    const s = { ...defaultState(0), hunger: 100, energy: 20, lastTickAt: 0 };
+    const out = applyOfflineDecay(s, 60 * MIN);
+    expect(out.energy).toBeGreaterThan(20);
+  });
+
+  it('caps the elapsed time it considers at maxOfflineMinutes', () => {
+    const short = applyOfflineDecay({ ...defaultState(0), hunger: 100, lastTickAt: 0 }, DEFAULT_CONFIG.maxOfflineMinutes * MIN);
+    const long = applyOfflineDecay({ ...defaultState(0), hunger: 100, lastTickAt: 0 }, DEFAULT_CONFIG.maxOfflineMinutes * 5 * MIN);
+    expect(long.hunger).toBe(short.hunger);
+  });
+
+  it('advances lastTickAt and clears transient idle/lowSince', () => {
+    const out = applyOfflineDecay({ ...defaultState(0), idle: true, lowSince: 0, lastTickAt: 0 }, 5 * MIN);
+    expect(out.lastTickAt).toBe(5 * MIN);
+    expect(out.idle).toBe(false);
+    expect(out.lowSince).toBeNull();
   });
 });
