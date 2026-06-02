@@ -10,3 +10,4 @@ tsconfig.json
 **/*.map
 .vscode-test/**
 *.vsix
+package-lock.json
