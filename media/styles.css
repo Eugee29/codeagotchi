@@ -1,0 +1,65 @@
+:root { color-scheme: light dark; }
+
+body {
+  font-family: var(--vscode-editor-font-family, monospace);
+  color: var(--vscode-foreground);
+  padding: 14px 8px;
+  text-align: center;
+  user-select: none;
+}
+
+#particles {
+  min-height: 1.2em;
+  letter-spacing: 3px;
+  opacity: 0.85;
+}
+
+#pet {
+  white-space: pre;
+  font-size: 14px;
+  line-height: 1.15;
+  display: inline-block;
+  animation: bob 2.4s ease-in-out infinite;
+}
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+body[data-mood="hyped"] #pet { animation: bob 0.7s ease-in-out infinite; }
+body[data-mood="sleepy"] #pet,
+body[data-mood="sick"] #pet { animation: none; opacity: 0.65; }
+
+#name { margin-top: 12px; font-weight: 600; }
+
+.meter {
+  white-space: pre;
+  font-size: 12px;
+  margin-top: 4px;
+  opacity: 0.9;
+}
+
+#status {
+  margin-top: 12px;
+  font-style: italic;
+  opacity: 0.8;
+  min-height: 1.3em;
+  font-size: 12px;
+}
+
+.btns { margin-top: 14px; }
+
+button {
+  font-family: inherit;
+  font-size: 12px;
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+  border: none;
+  padding: 5px 10px;
+  margin: 0 4px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+button:hover { background: var(--vscode-button-hoverBackground); }
